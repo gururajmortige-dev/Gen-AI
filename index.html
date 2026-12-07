@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniStudio AI — Branding &amp; Multimodal Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold text-white">OmniStudio AI (Python + Gemini)</h1>
+        <p class="text-sm text-slate-400">Text &rarr; Image &bull; Product Photo &rarr; Branding Video + AI Voiceover</p>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        FastAPI Backend Active
+      </span>
+    </header>
+
+    <div id="errorBanner" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 px-4 py-3 text-sm"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Step 1: Text to Image -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-indigo-300">1. Generate Image (Text &rarr; Image)</h2>
+        <textarea id="imgPrompt" rows="3" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="English, Marathi, or Hindi prompt...">A futuristic glowing waterfall in a lush neon forest, cinematic lighting</textarea>
+        <div class="flex gap-3">
+          <select id="imgRatio" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+            <option value="16:9">16:9 Landscape</option>
+            <option value="1:1">1:1 Square</option>
+            <option value="9:16">9:16 Portrait</option>
+          </select>
+          <button id="genImgBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white transition">
+            Generate Image
+          </button>
+        </div>
+        <div id="imgResultBox" class="hidden space-y-2">
+          <img id="imgPreview" alt="Generated AI image" class="w-full rounded-xl border border-slate-800" />
+          <div class="flex justify-between items-center text-xs text-slate-400">
+            <span id="imgFilenameLabel"></span>
+            <a id="imgDownload" download class="text-indigo-400 hover:underline">Download PNG</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Product Photo / Image to Branding Video + AI Voiceover -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-purple-300">2. Branding Video + AI Voiceover</h2>
+
+        <!-- Upload Own Product Photo -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+          <label for="uploadPhotoInput" class="block text-xs font-medium text-slate-300">
+            Upload Your Product Photo (e.g. Shoes, Watch, Bottle)
+          </label>
+          <input id="uploadPhotoInput" type="file" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-600/20 file:text-purple-300 hover:file:bg-purple-600/30" />
+          <p id="uploadedPhotoStatus" class="text-[11px] text-emerald-400 hidden"></p>
+        </div>
+
+        <textarea id="vidPrompt" rows="2" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Describe your branding ad (e.g. Create a luxury branding ad for my running shoes)...">Create an energetic branding ad video for this product</textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="flex items-center gap-2 text-xs text-slate-300">
+            <input id="includeVoiceover" type="checkbox" checked class="rounded" />
+            <span>Auto AI Dialogue &amp; Voiceover</span>
+          </label>
+          <select id="vidVoiceLang" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+            <option value="en">Voice: English</option>
+            <option value="mr">Voice: Marathi</option>
+            <option value="hi">Voice: Hindi</option>
+          </select>
+        </div>
+
+        <button id="genVidBtn" class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 font-semibold text-sm text-white transition">
+          Generate Branding Video (with Audio)
+        </button>
+
+        <div id="adScriptBox" class="hidden rounded-xl bg-purple-500/10 border border-purple-500/25 p-3 text-xs text-purple-200">
+          <span class="font-semibold text-purple-300">AI Dialogue: </span>
+          <span id="adScriptText"></span>
+        </div>
+
+        <div id="vidResultBox" class="hidden space-y-2">
+          <video id="vidPreview" controls class="w-full rounded-xl border border-slate-800"></video>
+          <div class="flex justify-end text-xs">
+            <a id="vidDownload" download class="text-purple-400 hover:underline">Download MP4 (with Voiceover)</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Step 3: Standalone Audio Generation -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <h2 class="text-base font-semibold text-pink-300">3. Standalone Audio / Voiceover (Text &rarr; MP3)</h2>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="audText" type="text" value="Welcome to your AI-generated video and image showcase." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-pink-500" />
+        <select id="audLang" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+          <option value="en">English (en)</option>
+          <option value="mr">Marathi (mr)</option>
+          <option value="hi">Hindi (hi)</option>
+        </select>
+        <button id="genAudBtn" class="py-2.5 px-5 rounded-xl bg-pink-600 hover:bg-pink-500 font-semibold text-sm text-white transition">
+          Generate Audio
+        </button>
+      </div>
+      <div id="audResultBox" class="hidden flex items-center gap-4 pt-1">
+        <audio id="audPreview" controls class="flex-1 h-9"></audio>
+        <a id="audDownload" download class="text-xs text-pink-400 hover:underline">Download MP3</a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let activeImageFilename = null;
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('uploadPhotoInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      showError('');
+      const status = document.getElementById('uploadedPhotoStatus');
+      status.textContent = 'Uploading photo...';
+      status.classList.remove('hidden');
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/upload-image', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        activeImageFilename = data.filename;
+        status.textContent = `Ready: ${file.name} (will be used for your branding video!)`;
+      } catch (err) {
+        status.classList.add('hidden');
+        showError(err.message);
+      }
+    });
+
+    document.getElementById('genImgBtn').addEventListener('click', async () => {
+      showError('');
+      const btn = document.getElementById('genImgBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating Image...';
+      try {
+        const res = await fetch('/api/generate-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: document.getElementById('imgPrompt').value,
+            aspect_ratio: document.getElementById('imgRatio').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Error');
+        activeImageFilename = data.filename;
+        document.getElementById('imgPreview').src = data.url;
+        document.getElementById('imgDownload').href = data.url;
+        document.getElementById('imgFilenameLabel').textContent = `${data.filename} (${data.provider})`;
+        document.getElementById('imgResultBox').classList.remove('hidden');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Image';
+      }
+    });
+
+    document.getElementById('genVidBtn').addEventListener('click', async () => {
+      showError('');
+      const btn = document.getElementById('genVidBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating Video + AI Voiceover...';
+      document.getElementById('adScriptBox').classList.add('hidden');
+      try {
+        const res = await fetch('/api/generate-video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: document.getElementById('vidPrompt').value,
+            image_filename: activeImageFilename,
+            include_voiceover: document.getElementById('includeVoiceover').checked,
+            voice_lang: document.getElementById('vidVoiceLang').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Error');
+        if (data.ad_script) {
+          document.getElementById('adScriptText').textContent = data.ad_script;
+          document.getElementById('adScriptBox').classList.remove('hidden');
+        }
+        document.getElementById('vidPreview').src = data.url;
+        document.getElementById('vidDownload').href = data.url;
+        document.getElementById('vidResultBox').classList.remove('hidden');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Branding Video (with Audio)';
+      }
+    });
+
+    document.getElementById('genAudBtn').addEventListener('click', async () => {
+      showError('');
+      const btn = document.getElementById('genAudBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      try {
+        const res = await fetch('/api/generate-audio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: document.getElementById('audText').value,
+            lang: document.getElementById('audLang').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Error');
+        document.getElementById('audPreview').src = data.url;
+        document.getElementById('audDownload').href = data.url;
+        document.getElementById('audResultBox').classList.remove('hidden');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Audio';
+      }
+    });
+  </script>
+</body>
+</html>
